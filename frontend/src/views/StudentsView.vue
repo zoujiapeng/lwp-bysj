@@ -36,8 +36,8 @@
       </el-table>
     </div>
 
-    <el-dialog v-model="editVisible" :title="editing ? '编辑学生档案' : '新增学生'" width="680px">
-      <el-form :model="form" label-width="90px">
+    <el-dialog v-model="editVisible" :title="auth.isStudent ? '学生档案详情' : (editing ? '编辑学生档案' : '新增学生')" width="680px">
+      <el-form :model="form" label-width="90px" :disabled="auth.isStudent">
         <el-row :gutter="14">
           <el-col :span="12"><el-form-item label="用户名"><el-input v-model="form.username" :disabled="editing" /></el-form-item></el-col>
           <el-col :span="12"><el-form-item label="初始密码"><el-input v-model="form.password" :disabled="editing" /></el-form-item></el-col>
@@ -53,7 +53,7 @@
           <el-col :span="24"><el-form-item label="备注"><el-input v-model="form.notes" type="textarea" /></el-form-item></el-col>
         </el-row>
       </el-form>
-      <template #footer><el-button @click="editVisible=false">取消</el-button><el-button type="primary" @click="save">保存</el-button></template>
+      <template #footer><el-button @click="editVisible=false">关闭</el-button><el-button v-if="!auth.isStudent" type="primary" @click="save">保存</el-button></template>
     </el-dialog>
 
     <el-dialog v-model="summaryVisible" title="阶段总结" width="680px">

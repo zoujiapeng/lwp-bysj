@@ -61,6 +61,13 @@ npm run dev
 
 开发环境默认使用 H2 文件数据库；生产环境由 Docker Compose 注入 MySQL 配置。
 
+提交前可执行完整验证：
+
+```bash
+cd backend && mvn test
+cd ../frontend && npm install && npm run build
+```
+
 ## 可选 AI 配置
 
 系统默认不依赖外部 AI，未配置接口时使用内置结构化模板生成完整记录。需要接入 OpenAI 兼容接口时，在 `.env` 中配置：
@@ -72,13 +79,15 @@ AI_API_KEY=your-key
 AI_MODEL=your-model
 ```
 
+启用外部 AI 前，应确认学校的数据管理要求，避免将不必要的个人敏感信息发送到第三方接口。未启用时，内置生成器仍能完成主要业务流程。
+
 ## 目录结构
 
 ```text
-backend/          Spring Boot API
-frontend/         Vue 管理端与学生端
-deploy/           Nginx 配置
-docker-compose.yml
+backend/              Spring Boot API
+frontend/             Vue 管理端与学生端（含 Nginx 配置）
+docs/                 毕业设计与演示说明
+docker-compose.yml    Linux 一键部署编排
 ```
 
 ## 业务边界

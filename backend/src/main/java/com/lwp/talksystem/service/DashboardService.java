@@ -6,15 +6,16 @@ import com.lwp.talksystem.enums.*;
 import com.lwp.talksystem.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class DashboardService {
     private final UserRepository userRepository;
@@ -45,11 +46,11 @@ public class DashboardService {
                     .filter(f -> f.getTalkRecord().getStudent().getId().equals(current.getId()) && f.getStatus() == FollowUpStatus.PENDING).count());
         }
 
-        List<AppointmentView> recentAppointments = switch (current.getRole()) {
+        List<AppointmentView> recentAppointments = (switch (current.getRole()) {
             case ADMIN -> appointmentRepository.findAllByOrderByCreatedAtDesc();
             case TEACHER -> appointmentRepository.findByTeacherIdOrderByCreatedAtDesc(current.getId());
             case STUDENT -> appointmentRepository.findByStudentIdOrderByCreatedAtDesc(current.getId());
-        }.stream().limit(5).map(ViewMapper::appointment).toList();
+        }).stream().limit(5).map(ViewMapper::appointment).toList();
 
         List<FollowUpView> due = (current.getRole() == Role.ADMIN
                 ? followUpRepository.findAllByOrderByDueDateAsc()

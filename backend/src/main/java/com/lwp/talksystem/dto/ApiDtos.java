@@ -71,8 +71,10 @@ public final class ApiDtos {
                            String followUpPlan, PrivacyLevel privacyLevel, TalkStatus status,
                            boolean generatedByAi, LocalDateTime createdAt, LocalDateTime updatedAt) {}
 
-    public record DraftRequest(Long studentId, String studentName, String type,
-                               String keyPoints, String studentResponse, String expectedDirection) {}
+    public record DraftRequest(@NotNull Long studentId, String studentName, @NotBlank String type,
+                               @NotBlank String keyPoints, String studentResponse, String expectedDirection) {}
+    public record DraftResult(String mainContent, String studentResponse, String teacherAdvice,
+                              String followUpPlan, boolean externalAiUsed) {}
     public record PolishRequest(@NotBlank String text) {}
     public record AiTextResponse(String text, boolean externalAiUsed) {}
 

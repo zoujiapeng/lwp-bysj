@@ -40,6 +40,7 @@
 
     <el-dialog v-model="actionVisible" :title="actionForm.status === 'ACCEPTED' ? '接受预约' : '拒绝预约'" width="520px">
       <el-form label-width="90px">
+        <el-form-item v-if="auth.isAdmin && actionForm.status === 'ACCEPTED'" label="负责教师"><el-select v-model="actionForm.teacherId" filterable style="width:100%"><el-option v-for="t in teachers" :key="t.id" :label="t.realName" :value="t.id" /></el-select></el-form-item>
         <el-form-item v-if="actionForm.status === 'ACCEPTED'" label="安排时间"><el-date-picker v-model="actionForm.scheduledStart" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" /></el-form-item>
         <el-form-item v-if="actionForm.status === 'ACCEPTED'" label="地点"><el-input v-model="actionForm.location" /></el-form-item>
         <el-form-item label="备注"><el-input v-model="actionForm.teacherRemark" type="textarea" /></el-form-item>
@@ -63,7 +64,7 @@ const createVisible = ref(false), actionVisible = ref(false), current = ref(null
 const statuses = ['PENDING','ACCEPTED','REJECTED','COMPLETED','CANCELLED']
 const statusName = { PENDING:'待处理', ACCEPTED:'已接受', REJECTED:'已拒绝', COMPLETED:'已完成', CANCELLED:'已取消' }
 const fresh = () => ({ studentId:null, teacherId:null, topic:'', reason:'', preferredStart:'', location:'', urgency:'NORMAL' })
-const form = reactive(fresh()), actionForm = reactive({ status:'ACCEPTED', scheduledStart:'', location:'', teacherRemark:'' })
+const form = reactive(fresh()), actionForm = reactive({ status:'ACCEPTED', teacherId:null, scheduledStart:'', location:'', teacherRemark:'' })
 async function load() { items.value = dataOf(await http.get('/appointments', { params: { status: status.value || undefined } })) }
 async function openCreate() {
   Object.assign(form, fresh()); createVisible.value = true
@@ -71,7 +72,7 @@ async function openCreate() {
   if (!teachers.value.length) teachers.value = dataOf(await http.get('/users/teachers'))
 }
 async function create() { await http.post('/appointments', form); ElMessage.success('预约已提交'); createVisible.value=false; load() }
-function openAction(row, next) { current.value=row; Object.assign(actionForm,{ status:next, scheduledStart:row.preferredStart || '', location:row.location || '', teacherRemark:'' }); actionVisible.value=true }
+async function openAction(row, next) { current.value=row; if(auth.isAdmin && !teachers.value.length) teachers.value=dataOf(await http.get('/users/teachers')); Object.assign(actionForm,{ status:next, teacherId:row.teacherId || null, scheduledStart:row.preferredStart || '', location:row.location || '', teacherRemark:'' }); actionVisible.value=true }
 async function submitAction() { await http.put(`/appointments/${current.value.id}/status`, actionForm); ElMessage.success('状态已更新'); actionVisible.value=false; load() }
 async function cancel(row) { await ElMessageBox.confirm('确定取消该预约？'); await http.put(`/appointments/${row.id}/status`, { status:'CANCELLED' }); load() }
 function newTalk(row) { router.push({ path:'/talks/new', query:{ studentId:row.studentId, appointmentId:row.id } }) }

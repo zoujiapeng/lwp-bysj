@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
@@ -67,9 +68,18 @@ public class AppointmentService {
                     && !item.getTeacher().getId().equals(current.getId())) {
                 throw new BusinessException("该预约不属于当前教师");
             }
-            if (item.getTeacher() == null) {
-                item.setTeacher(current.getRole() == Role.TEACHER ? current
-                        : requireRole(request.teacherId(), Role.TEACHER, "教师"));
+            if (current.getRole() == Role.TEACHER && item.getTeacher() == null
+                    && (request.status() == AppointmentStatus.ACCEPTED || request.status() == AppointmentStatus.REJECTED)) {
+                item.setTeacher(current);
+            }
+            if (request.status() == AppointmentStatus.ACCEPTED) {
+                if (current.getRole() == Role.ADMIN && request.teacherId() != null) {
+                    item.setTeacher(requireRole(request.teacherId(), Role.TEACHER, "教师"));
+                }
+                if (item.getTeacher() == null) throw new BusinessException("接受预约前请选择负责教师");
+                if (request.scheduledStart() == null && item.getScheduledStart() == null) {
+                    throw new BusinessException("接受预约时必须安排谈话时间");
+                }
             }
         }
         validateTransition(item.getStatus(), request.status());
@@ -95,9 +105,13 @@ public class AppointmentService {
     }
 
     private void validateTransition(AppointmentStatus from, AppointmentStatus to) {
-        if (from == AppointmentStatus.COMPLETED || from == AppointmentStatus.CANCELLED || from == AppointmentStatus.REJECTED) {
-            throw new BusinessException("当前预约已结束，不能再次修改");
-        }
-        if (to == AppointmentStatus.PENDING) throw new BusinessException("不能退回待处理状态");
+        boolean allowed = switch (from) {
+            case PENDING -> to == AppointmentStatus.ACCEPTED || to == AppointmentStatus.REJECTED
+                    || to == AppointmentStatus.CANCELLED;
+            case ACCEPTED -> to == AppointmentStatus.ACCEPTED || to == AppointmentStatus.COMPLETED
+                    || to == AppointmentStatus.CANCELLED;
+            case REJECTED, COMPLETED, CANCELLED -> false;
+        };
+        if (!allowed) throw new BusinessException("不允许从 " + from + " 变更为 " + to);
     }
 }

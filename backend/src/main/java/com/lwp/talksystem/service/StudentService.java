@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class StudentService {
     private final StudentProfileRepository profileRepository;
@@ -90,7 +91,6 @@ public class StudentService {
         userRepository.save(user);
         return ViewMapper.student(profileRepository.save(profile));
     }
-
 
     public byte[] importTemplate() {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {

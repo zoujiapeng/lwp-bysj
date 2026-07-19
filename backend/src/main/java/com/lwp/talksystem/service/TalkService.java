@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class TalkService {
     private final TalkRecordRepository talkRepository;
@@ -56,7 +57,7 @@ public class TalkService {
         if (request.appointmentId() != null) {
             Appointment appointment = appointmentRepository.findById(request.appointmentId())
                     .orElseThrow(() -> new BusinessException("预约不存在"));
-            if (!appointment.getStudent().getId().equals(student.getId())) throw new BusinessException("预约与学生不匹配");
+            validateAppointmentForTalk(appointment, student, teacher, true);
             item.setAppointment(appointment);
             appointment.setStatus(AppointmentStatus.COMPLETED);
             appointmentRepository.save(appointment);
@@ -72,6 +73,9 @@ public class TalkService {
         User student = requireRole(request.studentId(), Role.STUDENT, "学生");
         User teacher = SecurityUtils.currentUser().getRole() == Role.TEACHER
                 ? SecurityUtils.currentUser() : requireRole(request.teacherId(), Role.TEACHER, "教师");
+        if (item.getAppointment() != null) {
+            validateAppointmentForTalk(item.getAppointment(), student, teacher, false);
+        }
         apply(item, request, student, teacher);
         return toView(talkRepository.save(item));
     }
@@ -83,13 +87,19 @@ public class TalkService {
         talkRepository.delete(item);
     }
 
-    public List<String> historyTexts(Long studentId) {
+    public List<TalkRecord> authorizedHistory(Long studentId) {
+        profileRepository.findByUserId(studentId).orElseThrow(() -> new BusinessException("学生档案不存在"));
         User current = SecurityUtils.currentUser();
         if (current.getRole() == Role.STUDENT && !current.getId().equals(studentId)) {
             throw new BusinessException("只能查看本人记录");
         }
         return talkRepository.findByStudentIdOrderByStartTimeDesc(studentId).stream()
                 .filter(item -> current.getRole() != Role.TEACHER || item.getTeacher().getId().equals(current.getId()))
+                .toList();
+    }
+
+    public List<String> historyTexts(Long studentId) {
+        return authorizedHistory(studentId).stream()
                 .map(item -> item.getStartTime() + " " + item.getTitle() + "\n" + item.getMainContent()
                         + "\n建议：" + item.getTeacherAdvice() + "\n后续：" + item.getFollowUpPlan())
                 .toList();
@@ -127,6 +137,18 @@ public class TalkService {
         item.setPrivacyLevel(request.privacyLevel() == null ? PrivacyLevel.NORMAL : request.privacyLevel());
         item.setStatus(request.status() == null ? TalkStatus.DRAFT : request.status());
         item.setGeneratedByAi(request.generatedByAi());
+    }
+
+    private void validateAppointmentForTalk(Appointment appointment, User student, User teacher, boolean requireAccepted) {
+        if (!appointment.getStudent().getId().equals(student.getId())) {
+            throw new BusinessException("预约与学生不匹配");
+        }
+        if (appointment.getTeacher() == null || !appointment.getTeacher().getId().equals(teacher.getId())) {
+            throw new BusinessException("预约与谈话教师不匹配");
+        }
+        if (requireAccepted && appointment.getStatus() != AppointmentStatus.ACCEPTED) {
+            throw new BusinessException("只有已接受的预约才能登记谈话记录");
+        }
     }
 
     private User requireRole(Long id, Role role, String label) {

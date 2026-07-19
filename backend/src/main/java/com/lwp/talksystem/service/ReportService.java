@@ -4,20 +4,20 @@ import com.lwp.talksystem.entity.StudentProfile;
 import com.lwp.talksystem.entity.TalkRecord;
 import com.lwp.talksystem.exception.BusinessException;
 import com.lwp.talksystem.repository.StudentProfileRepository;
-import com.lwp.talksystem.repository.TalkRecordRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.xwpf.usermodel.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class ReportService {
     private final TalkService talkService;
-    private final TalkRecordRepository talkRepository;
     private final StudentProfileRepository profileRepository;
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -45,10 +45,9 @@ public class ReportService {
     }
 
     public byte[] studentHistory(Long studentId) {
-        talkService.historyTexts(studentId);
+        List<TalkRecord> records = talkService.authorizedHistory(studentId);
         StudentProfile profile = profileRepository.findByUserId(studentId)
                 .orElseThrow(() -> new BusinessException("学生档案不存在"));
-        List<TalkRecord> records = talkRepository.findByStudentIdOrderByStartTimeDesc(studentId);
         try (XWPFDocument document = new XWPFDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             title(document, profile.getUser().getRealName() + "谈心谈话历史记录");
             field(document, "学号", profile.getStudentNo());

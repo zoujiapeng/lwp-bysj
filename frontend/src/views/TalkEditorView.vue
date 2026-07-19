@@ -64,7 +64,7 @@ async function loadRecord(){ const item=dataOf(await http.get(`/talks/${route.pa
 async function generate(){
   if(!form.studentId || !form.keyPoints) return ElMessage.warning('请先选择学生并填写谈话要点')
   generating.value=true
-  try { const r=dataOf(await http.post('/ai/draft',{ studentId:form.studentId, studentName:selectedStudent.value?.realName, type:form.type, keyPoints:form.keyPoints, studentResponse:form.studentResponse, expectedDirection:expectedDirection.value })); form.mainContent=r.text; form.generatedByAi=true; ElMessage.success(r.externalAiUsed?'已使用外部 AI 生成':'已使用内置模板生成') } finally { generating.value=false }
+  try { const r=dataOf(await http.post('/ai/draft',{ studentId:form.studentId, studentName:selectedStudent.value?.realName, type:form.type, keyPoints:form.keyPoints, studentResponse:form.studentResponse, expectedDirection:expectedDirection.value })); Object.assign(form,{ mainContent:r.mainContent, studentResponse:r.studentResponse, teacherAdvice:r.teacherAdvice, followUpPlan:r.followUpPlan, generatedByAi:true }); ElMessage.success(r.externalAiUsed?'已使用外部 AI 生成':'已使用内置模板生成') } finally { generating.value=false }
 }
 async function polish(){ if(!form.mainContent) return ElMessage.warning('请先填写主要内容'); polishing.value=true; try{ form.mainContent=dataOf(await http.post('/ai/polish',{text:form.mainContent})).text } finally{ polishing.value=false } }
 async function save(){
